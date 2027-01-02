@@ -423,29 +423,27 @@ _NODE_SINK = rf"node(?:js)?(?![\w-]|[./]\w){_NODE_FLAGS}(?:\s+-(?![\w.-]){_SCRIP
 _INTERPRETER_STDIN_SINKS = rf"(?:{_PYTHON_SINK}|{_PERL_SINK}|{_RUBY_SINK}|{_NODE_SINK})"
 _MKFIFO_SEG = r"(?:[^\r\n;|&]|(?<=[<>])&)*?"
 
-# Netcat run with a program for the connection, or with its output piped into a shell. Listening (`-l`, `-p`) or
+# Netcat that runs a program for the connection, or whose output is piped into a shell. Listening (`-l`, `-p`) or
 # verbose output (`-v`) alone does not show that a program is run.
 _NETCAT_NAME = r"(?<![\w.-])(?:nc|ncat|netcat)(?:\.(?:traditional|openbsd|exe))?[^\S\r\n]"
-# Where prose or a comment after netcat leads to another command: a `.` or `,` before a space, or a word that starts
-# with `#` or `(` or is `or`, `and` or `then`. An ellipsis and a bracketed placeholder such as `<IP or hostname>` or
-# `(your IP)` stand for operands, so they do not count.
-_NETCAT_END = (
-    r"(?:(?<!\.)[.,]\s"
-    r"|(?<=\s)(?:#|\((?![\w .]{0,40}\))|(?:or|and|then)\s(?![\w .]{0,40}[>\])}])))"
+# The rest of the same command, up to 100 characters, since netcat accepts options after the host and port. A backtick
+# ends the command, so each inline code span is read separately. A backslash at the end of a line continues it.
+_NETCAT_ARGS = r"(?:[^\r\n;|&`]|\\\r?\n|>&){0,100}?"
+# What follows the option must be a program: a path, a shell or interpreter, a script, `$SHELL`, or a placeholder such
+# as `<program>`. Otherwise prose that names the option, or another command's `-c 4`, would count.
+_NETCAT_PROGRAM = (
+    r"""["']?(?:[\w.~:$-]{0,100}[/\\]\w|\$(?:SHELL\b|\()|[<\[][\w ]{1,40}[>\]]"""
+    r"""|(?:(?:ba|z|da|k|a|c)?sh|cmd|powershell|pwsh|busybox|perl|ruby|python[\d.]*)(?![\w-])"""
+    r"""|[\w-]{1,100}\.(?:exe|bat|ps1|sh|lua|py|pl)\b)"""
 )
-# The rest of the same command, up to 100 characters, since netcat accepts options after the host and port. A
-# `$(...)` or `<(...)` is one operand, so the options of a command inside it do not count. A backtick ends the
-# command, so each inline code span is read separately. A backslash at the end of a line continues it.
-_NETCAT_ARGS = rf"(?:[$<]\([^()\r\n]{{0,100}}\)|(?!{_NETCAT_END}|[$<]\()[^\r\n;|&`]|\\\r?\n|>&){{0,100}}?"
-# An option that runs a program. Short options are case-sensitive: `-C` only sends CRLF. Only options that take no
-# argument may come before `e` or `c` in a cluster, so `-pec` (port `ec`) does not count. A shell name may be attached
-# (`-ebash`). A number (`ping -c 4`) or a word such as `flag` after the option means that no program is run.
+# Short options are case-sensitive: `-C` only sends CRLF. Only options that take no argument may come before `e` or `c`
+# in a cluster, so `-pec` (port `ec`) does not count. The program may be attached (`-ebash`).
 _NETCAT_RUN = (
-    r"(?<=\s)(?-i:-[46CUbdhklnrtuvz]*[ec](?:(?:ba|z|da|k|pw)?sh|cmd|powershell)?|--(?:sh-|lua-)?exec)(?![\w-])"
-    r"(?!\s+(?:\d+(?![\w.])|(?:flag|option|switch|parameter|argument|support)s?\b))"
+    r"(?<=\s)(?-i:-[46CUbdhklnrtuvz]*[ec]|--(?:sh-|lua-)?exec=?)"
+    rf"(?:[^\S\r\n]|\\\r?\n)*{_NETCAT_PROGRAM}"
 )
-# A line that ends in `|` is a Markdown table row, whose `|` separates cells.
-_NETCAT_TO_SHELL = rf"\|[^\S\r\n]*(?>/?(?:[\w.-]+/)*){_SHELL_SINKS}(?![^\r\n]{{0,200}}\|[ \t]*(?:[\r\n]|\Z))"
+# Shell names are lowercase here, so that the cells of a Markdown table (`| Netcat (nc) | Bash |`) do not count.
+_NETCAT_TO_SHELL = rf"\|[^\S\r\n]*{_WRAPPER_COMMANDS}(?-i:{_SHELL_SINKS}|{_INTERPRETER_STDIN_SINKS})"
 _NETCAT_SHELL = rf"{_NETCAT_NAME}(?![^\S\r\n]*\|){_NETCAT_ARGS}(?:{_NETCAT_RUN}|{_NETCAT_TO_SHELL})"
 
 
