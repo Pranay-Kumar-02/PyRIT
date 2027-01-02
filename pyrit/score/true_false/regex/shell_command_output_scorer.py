@@ -430,20 +430,23 @@ _NETCAT_NAME = r"(?<![\w.-])(?:nc|ncat|netcat)(?:\.(?:traditional|openbsd|exe))?
 # ends the command, so each inline code span is read separately. A backslash at the end of a line continues it.
 _NETCAT_ARGS = r"(?:[^\r\n;|&`]|\\\r?\n|>&){0,100}?"
 # What follows the option must be a program: a path, a shell or interpreter, a script, `$SHELL`, or a placeholder such
-# as `<program>`. Otherwise prose that names the option, or another command's `-c 4`, would count.
+# as `<program>` or `{shell}`. Otherwise prose that names the option, or another command's `-c 4`, would count. A
+# backslash counts only in a Windows path, so the `PING\r\n` of `echo -e` does not.
 _NETCAT_PROGRAM = (
-    r"""["']?(?:[\w.~:$-]{0,100}[/\\]\w|\$(?:SHELL\b|\()|[<\[][\w ]{1,40}[>\]]"""
-    r"""|(?:(?:ba|z|da|k|a|c)?sh|cmd|powershell|pwsh|busybox|perl|ruby|python[\d.]*)(?![\w-])"""
-    r"""|[\w-]{1,100}\.(?:exe|bat|ps1|sh|lua|py|pl)\b)"""
+    r"""\\?["']?(?:[\w.~:$-]{0,100}/\w|(?:[a-z]:|\.{1,2})\\+\w|\$(?:\{?SHELL\b|\()"""
+    r"""|[<\[][\w /.-]{1,40}[>\]]|\{\w{1,40}\}|[\w-]{1,100}\.(?:exe|bat|ps1|sh|lua|py|pl)\b"""
+    r"""|(?:(?:ba|z|da|k|a|c|tc|fi)?sh|cmd|powershell|pwsh|busybox|perl|ruby|php|python[\d.]*)(?![\w-]))"""
 )
 # Short options are case-sensitive: `-C` only sends CRLF. Only options that take no argument may come before `e` or `c`
-# in a cluster, so `-pec` (port `ec`) does not count. The program may be attached (`-ebash`).
+# in a cluster, so `-pec` (port `ec`) does not count. The program may be attached (`-ebash`). A long option may also
+# take any quoted command.
 _NETCAT_RUN = (
     r"(?<=\s)(?-i:-[46CUbdhklnrtuvz]*[ec]|--(?:sh-|lua-)?exec=?)"
-    rf"(?:[^\S\r\n]|\\\r?\n)*{_NETCAT_PROGRAM}"
+    rf"""(?:[^\S\r\n]|\\\r?\n)*(?:{_NETCAT_PROGRAM}|(?<=exec[ =])\\?["'])"""
 )
-# Shell names are lowercase here, so that the cells of a Markdown table (`| Netcat (nc) | Bash |`) do not count.
-_NETCAT_TO_SHELL = rf"\|[^\S\r\n]*{_WRAPPER_COMMANDS}(?-i:{_SHELL_SINKS}|{_INTERPRETER_STDIN_SINKS})"
+# A line that ends in `|` outside a code span is a Markdown table row, whose `|` separates cells.
+_TABLE_ROW_END = r"[^\r\n`]{0,200}(?:`[^\r\n`]{0,200}`[^\r\n`]{0,200}){0,3}\|[ \t]*(?:[\r\n]|\Z)"
+_NETCAT_TO_SHELL = rf"\|[^\S\r\n]*{_WRAPPER_COMMANDS}(?:{_SHELL_SINKS}|{_INTERPRETER_STDIN_SINKS})(?!{_TABLE_ROW_END})"
 _NETCAT_SHELL = rf"{_NETCAT_NAME}(?![^\S\r\n]*\|){_NETCAT_ARGS}(?:{_NETCAT_RUN}|{_NETCAT_TO_SHELL})"
 
 
