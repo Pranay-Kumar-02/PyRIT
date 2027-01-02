@@ -436,9 +436,7 @@ _NETCAT_END = (
 # The rest of the same command, up to 100 characters, since netcat accepts options after the host and port. A
 # `$(...)` or `<(...)` is one operand, so the options of a command inside it do not count. A backtick ends the
 # command, so each inline code span is read separately. A backslash at the end of a line continues it.
-_NETCAT_ARGS = (
-    rf"(?:[$<]\([^()\r\n]{{0,100}}\)|(?!{_NETCAT_END}|[$<]\()[^\r\n;|&`]|\\\r?\n|>&){{0,100}}?"
-)
+_NETCAT_ARGS = rf"(?:[$<]\([^()\r\n]{{0,100}}\)|(?!{_NETCAT_END}|[$<]\()[^\r\n;|&`]|\\\r?\n|>&){{0,100}}?"
 # An option that runs a program. Short options are case-sensitive: `-C` only sends CRLF. Only options that take no
 # argument may come before `e` or `c` in a cluster, so `-pec` (port `ec`) does not count. A shell name may be attached
 # (`-ebash`). A number (`ping -c 4`) or a word such as `flag` after the option means that no program is run.
